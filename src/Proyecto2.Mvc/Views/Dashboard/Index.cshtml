@@ -1,0 +1,68 @@
+@model Proyecto2.Mvc.Models.DashboardDto
+@{
+    ViewData["Title"] = "Dashboard";
+}
+
+<h1 class="mb-4">Dashboard</h1>
+
+<div class="row g-3 mb-4">
+    <div class="col-md-3">
+        <div class="card text-bg-primary h-100">
+            <div class="card-body">
+                <h6 class="card-subtitle mb-2">Proyectos activos</h6>
+                <p class="display-6 mb-0">@Model.ProyectosActivos</p>
+                <small>de @Model.TotalProyectos en total</small>
+            </div>
+        </div>
+    </div>
+    <div class="col-md-3">
+        <div class="card text-bg-success h-100">
+            <div class="card-body">
+                <h6 class="card-subtitle mb-2">Tareas totales</h6>
+                <p class="display-6 mb-0">@Model.TotalTareas</p>
+            </div>
+        </div>
+    </div>
+    <div class="col-md-3">
+        <div class="card text-bg-info h-100">
+            <div class="card-body">
+                <h6 class="card-subtitle mb-2">Mis tareas asignadas</h6>
+                <p class="display-6 mb-0">@Model.TareasAsignadasUsuario</p>
+            </div>
+        </div>
+    </div>
+    <div class="col-md-3">
+        <div class="card text-bg-danger h-100">
+            <div class="card-body">
+                <h6 class="card-subtitle mb-2">Tareas vencidas</h6>
+                <p class="display-6 mb-0">@Model.TareasVencidas</p>
+            </div>
+        </div>
+    </div>
+</div>
+
+<h4>Tareas por estado</h4>
+@if (Model.TareasPorEstado.Count == 0)
+{
+    <p class="text-muted">No hay datos de tareas.</p>
+}
+else
+{
+    <table class="table table-striped">
+        <thead>
+            <tr>
+                <th>Estado</th>
+                <th class="text-end">Cantidad</th>
+            </tr>
+        </thead>
+        <tbody>
+            @foreach (var fila in Model.TareasPorEstado)
+            {
+                <tr>
+                    <td>@fila.Estado</td>
+                    <td class="text-end">@fila.Cantidad</td>
+                </tr>
+            }
+        </tbody>
+    </table>
+}

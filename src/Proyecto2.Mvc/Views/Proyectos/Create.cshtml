@@ -1,0 +1,16 @@
+@model Proyecto2.Mvc.Models.ProyectoCreateDto
+@{
+    ViewData["Title"] = "Nuevo proyecto";
+}
+
+<h1 class="mb-3">Nuevo proyecto</h1>
+
+<div class="row">
+    <div class="col-md-8">
+        <form asp-action="Create" method="post">
+            <partial name="_Form" model="Model" />
+            <button type="submit" class="btn btn-primary">Guardar</button>
+            <a asp-action="Index" class="btn btn-secondary">Cancelar</a>
+        </form>
+    </div>
+</div>
