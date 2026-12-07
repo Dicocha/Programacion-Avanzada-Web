@@ -57,6 +57,12 @@
         {
             <div class="alert alert-danger">@error</div>
         }
+        @if (ViewData["ApiError"] is string apiError)
+        {
+            <div class="alert alert-warning">
+                <strong>Sin conexión con la API.</strong> @apiError
+            </div>
+        }
         @RenderBody()
     </main>
 

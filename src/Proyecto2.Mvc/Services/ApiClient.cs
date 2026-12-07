@@ -20,6 +20,12 @@ public class ApiClient
         _context = context;
     }
 
+    public string? UltimoError { get; private set; }
+
+    private string MensajeApiNoDisponible =>
+        $"No se pudo conectar con la API en {_http.BaseAddress}. " +
+        "Verifique que el servicio Proyecto2.Api esté en ejecución y que la URL configurada sea correcta.";
+
     private string? Token => _context.HttpContext?.Session.GetString(TokenKey);
 
     private HttpRequestMessage CrearRequest(HttpMethod method, string url, object? body = null)
@@ -31,8 +37,8 @@ public class ApiClient
             request.Headers.Authorization = new AuthenticationHeaderValue("Bearer", Token);
         }
 
-        if (body is not null)
-        {
+            if (body is not null)
+            {
             request.Content = JsonContent.Create(body);
         }
 
@@ -41,30 +47,60 @@ public class ApiClient
 
     public async Task<LoginResponse?> LoginAsync(string email, string password)
     {
+        UltimoError = null;
+
         var request = CrearRequest(HttpMethod.Post, "api/auth/login", new LoginRequest
         {
             Email = email,
             Password = password
         });
 
-        using var response = await _http.SendAsync(request);
-        if (!response.IsSuccessStatusCode)
+        try
         {
+            using var response = await _http.SendAsync(request);
+            if (!response.IsSuccessStatusCode)
+            {
+                return null;
+            }
+
+            return await response.Content.ReadFromJsonAsync<LoginResponse>(JsonOptions);
+        }
+        catch (HttpRequestException)
+        {
+            UltimoError = MensajeApiNoDisponible;
             return null;
         }
-
-        return await response.Content.ReadFromJsonAsync<LoginResponse>(JsonOptions);
+        catch (TaskCanceledException)
+        {
+            UltimoError = "La API tardó demasiado en responder. Verifique que el servicio esté disponible e intente de nuevo.";
+            return null;
+        }
     }
 
     public async Task<T?> GetAsync<T>(string url)
     {
-        using var response = await _http.SendAsync(CrearRequest(HttpMethod.Get, url));
-        if (!response.IsSuccessStatusCode)
+        UltimoError = null;
+
+        try
         {
+            using var response = await _http.SendAsync(CrearRequest(HttpMethod.Get, url));
+            if (!response.IsSuccessStatusCode)
+            {
+                return default;
+            }
+
+            return await response.Content.ReadFromJsonAsync<T>(JsonOptions);
+        }
+        catch (HttpRequestException)
+        {
+            UltimoError = MensajeApiNoDisponible;
             return default;
         }
-
-        return await response.Content.ReadFromJsonAsync<T>(JsonOptions);
+        catch (TaskCanceledException)
+        {
+            UltimoError = "La API tardó demasiado en responder. Verifique que el servicio esté disponible e intente de nuevo.";
+            return default;
+        }
     }
 
     public async Task<(bool Ok, string? Error)> PostAsync(string url, object body)
@@ -81,26 +117,41 @@ public class ApiClient
 
     private async Task<(bool Ok, string? Error)> EnviarSinRespuestaAsync(HttpMethod method, string url, object? body)
     {
-        using var response = await _http.SendAsync(CrearRequest(method, url, body));
+        UltimoError = null;
 
-        if (response.IsSuccessStatusCode)
+        try
         {
-            return (true, null);
-        }
+            using var response = await _http.SendAsync(CrearRequest(method, url, body));
 
-        if (response.StatusCode == HttpStatusCode.Unauthorized)
+            if (response.IsSuccessStatusCode)
+            {
+                return (true, null);
+            }
+
+            if (response.StatusCode == HttpStatusCode.Unauthorized)
+            {
+                return (false, "La sesión expiró. Vuelva a iniciar sesión.");
+            }
+
+            if (response.StatusCode == HttpStatusCode.Forbidden)
+            {
+                return (false, "No tiene permisos para realizar esta operación.");
+            }
+
+            var texto = await response.Content.ReadAsStringAsync();
+            return (false, string.IsNullOrWhiteSpace(texto)
+                ? "Ocurrió un error al comunicarse con la API."
+                : texto);
+        }
+        catch (HttpRequestException)
         {
-            return (false, "La sesión expiró. Vuelva a iniciar sesión.");
+            UltimoError = MensajeApiNoDisponible;
+            return (false, UltimoError);
         }
-
-        if (response.StatusCode == HttpStatusCode.Forbidden)
+        catch (TaskCanceledException)
         {
-            return (false, "No tiene permisos para realizar esta operación.");
+            UltimoError = "La API tardó demasiado en responder. Verifique que el servicio esté disponible e intente de nuevo.";
+            return (false, UltimoError);
         }
-
-        var texto = await response.Content.ReadAsStringAsync();
-        return (false, string.IsNullOrWhiteSpace(texto)
-            ? "Ocurrió un error al comunicarse con la API."
-            : texto);
     }
 }

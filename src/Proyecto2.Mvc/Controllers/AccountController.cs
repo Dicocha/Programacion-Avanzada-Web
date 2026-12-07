@@ -35,7 +35,9 @@ public class AccountController : Controller
         var respuesta = await _api.LoginAsync(model.Email, model.Password);
         if (respuesta is null)
         {
-            ModelState.AddModelError(string.Empty, "Credenciales inválidas. Verifique su correo y contraseña.");
+            var mensaje = _api.UltimoError
+                ?? "Credenciales inválidas. Verifique su correo y contraseña.";
+            ModelState.AddModelError(string.Empty, mensaje);
             return View(model);
         }
 

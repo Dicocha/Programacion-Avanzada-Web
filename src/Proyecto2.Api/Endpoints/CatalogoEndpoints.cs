@@ -18,20 +18,24 @@ public static class CatalogoEndpoints
                     .OrderBy(r => r.Nombre)
                     .Select(r => new OpcionDto { Id = r.Id, Nombre = r.Nombre })
                     .ToListAsync(),
+
                 EstadosProyecto = await db.Estados
                     .Where(e => e.EntidadAplicacion == "Proyecto")
                     .OrderBy(e => e.Id)
                     .Select(e => new OpcionDto { Id = e.Id, Nombre = e.Nombre })
                     .ToListAsync(),
+
                 EstadosTarea = await db.Estados
                     .Where(e => e.EntidadAplicacion == "Tarea")
                     .OrderBy(e => e.Id)
                     .Select(e => new OpcionDto { Id = e.Id, Nombre = e.Nombre })
                     .ToListAsync(),
+
                 Prioridades = await db.Prioridades
                     .OrderBy(p => p.Id)
                     .Select(p => new OpcionDto { Id = p.Id, Nombre = p.Nombre })
                     .ToListAsync(),
+
                 Usuarios = await db.Usuarios
                     .Include(u => u.Rol)
                     .Where(u => u.Activo)

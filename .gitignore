@@ -4,3 +4,7 @@ obj/
 *.user
 *.suo
 appsettings.Development.local.json
+*.docx
+*.pdf
+*.mp4
+agend.md
